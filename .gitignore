@@ -1,14 +1,15 @@
+# Datasets
+data/external/
 
+# Python
 __pycache__/
 *.pyc
 
-venv/
+# Environment
 .venv/
 
+# Logs
+logs/
+
+# Environment variables
 .env
-
-data/raw/*
-data/processed/*
-
-!.gitkeep
-
