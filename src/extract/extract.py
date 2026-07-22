@@ -1,47 +1,52 @@
 """
 Data extraction module.
 """
-import pandas as pd
 
-from src.config.settings import EXTERNAL_DATA_DIR
+from src.config.settings import EXTERNAL_DATA_DIR, RAW_DATA_DIR
+from src.extract.inspector import CSVInspector
 from src.extract.validator import CSVValidator
+from src.storage.file_manager import FileManager
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
 def extract_data() -> None:
-    """Discover and validate CSV files."""
+    """Discover, validate and store CSV files."""
 
     validator = CSVValidator()
+    inspector = CSVInspector()
+    file_manager = FileManager()
+
     csv_files = list(EXTERNAL_DATA_DIR.glob("*.csv"))
 
     logger.info("Cloud Data Platform started.")
     logger.info("CSV files found: %s", len(csv_files))
 
     for file in csv_files:
+
         is_valid = validator.validate(file)
 
         if not is_valid:
             logger.warning("Invalid file: %s", file.name)
             continue
 
-    try:
-        dataframe = pd.read_csv(file)
+        try:
+            # Inspeciona o arquivo
+            inspector.inspect(file)
 
-        rows = dataframe.shape[0]
-        columns = dataframe.shape[1]
-        size_mb = file.stat().st_size / (1024 * 1024)
+            # Define o destino na camada Raw
+            destination = RAW_DATA_DIR / file.name
 
-        logger.info("=" * 50)
-        logger.info("File: %s", file.name)
-        logger.info("Rows: %s", rows)
-        logger.info("Columns: %s", columns)
-        logger.info("Size: %.2f MB", size_mb)
+            # Copia o arquivo
+            file_manager.copy_file(
+                source=file,
+                destination=destination,
+            )
 
-    except Exception as error:
-        logger.error(
-            "Failed to process file '%s': %s",
-            file.name,
-            error
-        )
+        except Exception as error:
+            logger.error(
+                "Failed to process file '%s': %s",
+                file.name,
+                error,
+            )
